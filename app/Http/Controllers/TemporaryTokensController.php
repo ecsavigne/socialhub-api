@@ -28,7 +28,10 @@ class TemporaryTokensController extends Controller
     public function store(Request $request)
     {
         $token = Str::random(64);
-        $temporaryToken = TemporaryTokens::create(['company_id' => $request->companyId, 'api_token' => $token]);
+        $temporaryToken = TemporaryTokens::create([
+            'company_id' => $request->companyId,
+            'api_token' => $token
+        ]);
 
         return response()->json($temporaryToken, 200);
     }
@@ -64,7 +67,11 @@ class TemporaryTokensController extends Controller
      */
     public function checkToken(Request $request)
     {
-        $checkToken = TemporaryTokens::where(['api_token' => $request->token, 'company_id' => $request->companyId])->first();
+        $checkToken = TemporaryTokens
+            ::where([
+                'api_token' => $request->token,
+                'company_id' => $request->companyId])
+            ->first();
         if ($checkToken) {
             $checkToken->delete();
             return response()->json(['message' => 'token válido'], 200);

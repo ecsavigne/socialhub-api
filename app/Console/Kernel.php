@@ -24,7 +24,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        $schedule->command('command:process_companies')->cron('*/2 * * * *'); 
+        $schedule->command('command:process_companies')->cron('*/6 * * * *'); 
         $schedule->command('command:Purge_logs')->dailyAt('23:59');
     }
 
