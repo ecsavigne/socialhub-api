@@ -13,8 +13,8 @@ class CreateStatusesTable extends Migration
      */
     public function up()
     {
-        Schema::create('status', function (Blueprint $table) {
-            $table->unsignedBigInteger('id')->autoIncrement();
+        Schema::connection('pg.socialhub.api')->create('statuses', function (Blueprint $table) {
+            $table->unsignedBigInteger('id')->primary();
             $table->string('name', 45)->nullable();
 			$table->string('description', 300)->nullable();
             $table->morphs('statusable');
@@ -30,6 +30,6 @@ class CreateStatusesTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('status');
+        Schema::connection('pg.socialhub.api')->dropIfExists('statuses');
     }
 }

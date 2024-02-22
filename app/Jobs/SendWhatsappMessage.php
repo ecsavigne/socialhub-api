@@ -18,6 +18,7 @@ class SendWhatsappMessage implements ShouldQueue
     public $companyApi;
     public $api_id;
     public $isGroup;
+    public $tries = 1;
 
     /**
      * Create a new job instance.

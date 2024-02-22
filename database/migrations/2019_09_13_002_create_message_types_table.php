@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateMessageTypesTableKKKKKKK extends Migration 
+class CreateMessageTypesTable extends Migration 
 {
 	/**
 	 * Run the migrations.
@@ -13,7 +13,7 @@ class CreateMessageTypesTableKKKKKKK extends Migration
 	 */
 	public function up()
 	{
-		Schema::create('messages_types', function(Blueprint $table)
+		Schema::connection('pg.socialhub.api')->create('messages_types', function(Blueprint $table)
 		{
 			$table->integer('id', true);
 			$table->string('name', 45)->nullable();
@@ -30,7 +30,7 @@ class CreateMessageTypesTableKKKKKKK extends Migration
 	 */
 	public function down()
 	{
-		Schema::dropIfExists('messages_types');
+		Schema::connection('pg.socialhub.api')->dropIfExists('messages_types');
 	}
 
 }

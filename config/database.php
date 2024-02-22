@@ -60,9 +60,9 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                PDO::ATTR_EMULATE_PREPARES => true
             ]) : [],
         ],
-
 
         'socialhub.api' => [
             'driver' => 'mysql',
@@ -84,7 +84,6 @@ return [
             ]) : [],
         ],
 
-
         'socialhub.api.watchdog' => [
             'driver' => 'mysql',
             'url' => env('DATABASE_URL'),
@@ -105,7 +104,6 @@ return [
             ]) : [],
         ],
 
-
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DATABASE_URL'),
@@ -114,6 +112,21 @@ return [
             'database' => env('DB_DATABASE', 'forge'),
             'username' => env('DB_USERNAME', 'forge'),
             'password' => env('DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
+        'pg.socialhub.api' => [
+            'driver' => 'pgsql',
+            'url' => env('PG_DATABASE_URL'),
+            'host' => env('PG_DB_HOST', '127.0.0.1'),
+            'port' => env('PG_DB_PORT', '5432'),
+            'database' => env('PG_DB_DATABASE', 'forge'),
+            'username' => env('PG_DB_USERNAME', 'forge'),
+            'password' => env('PG_DB_PASSWORD', ''),
             'charset' => 'utf8',
             'prefix' => '',
             'prefix_indexes' => true,

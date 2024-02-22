@@ -13,8 +13,8 @@ class CreateCompaniesTable extends Migration
      */
     public function up()
     {
-        Schema::create('companies', function (Blueprint $table) {
-            $table->unsignedBigInteger('id')->index();
+        Schema::connection('pg.socialhub.api')->create('companies', function (Blueprint $table) {
+            $table->unsignedBigInteger('id')->primary();
             $table->string('name', 100)->nullable();
             $table->timestamps();
             $table->softDeletes();
@@ -28,6 +28,6 @@ class CreateCompaniesTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('companies');
+        Schema::connection('pg.socialhub.api')->dropIfExists('companies');
     }
 }

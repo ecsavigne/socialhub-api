@@ -13,7 +13,7 @@ class CreateTemporaryTokensTable extends Migration
      */
     public function up()
     {
-        Schema::create('temporary_tokens', function (Blueprint $table) {
+        Schema::connection('pg.socialhub.api')->create('temporary_tokens', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('company_id')->nullable()->index('fk_temporary_tokens_company');
             $table->string('api_token');
@@ -32,6 +32,6 @@ class CreateTemporaryTokensTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('temporary_tokens');
+        Schema::connection('pg.socialhub.api')->dropIfExists('temporary_tokens');
     }
 }

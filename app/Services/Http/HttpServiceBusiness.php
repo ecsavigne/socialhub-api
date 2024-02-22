@@ -116,6 +116,9 @@ class HttpServiceBusiness
             return $content;
         } catch (\Throwable $th) {
             Log::debug('HttpServiceBusiness-sendFileToWhatsapp: an EXCEPTION occurr: ' . (string)$th);
+            if (str_contains($th->getMessage(), "File not found at path")) {
+                return null ;
+            }
             return false;
         }
     }

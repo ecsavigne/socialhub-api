@@ -16,22 +16,26 @@ class CreateApisTable extends Migration
     {
         if(!Schema::connection('socialhub.api')->hasTable($tableName)) {
             Schema::connection('socialhub.api')->create($tableName, function (Blueprint $table) use ($tableName) {
+        // if(!Schema::connection('pg.socialhub.api')->hasTable($tableName)) {
+        //     Schema::connection('pg.socialhub.api')->create($tableName, function (Blueprint $table) use ($tableName) {
                 $table->unsignedBigInteger('id')->autoIncrement();
+                
                 $table->unsignedBigInteger('contact_id')->nullable()->index();
+                $table->unsignedBigInteger('status_id')->nullable()->index();
+                $table->unsignedBigInteger('integration_id')->nullable();
+
                 $table->integer('sended')->nullable()->default(0);
                 $table->mediumText('message')->nullable();
                 $table->string('data', 2000)->nullable();
                 $table->string('message_id')->nullable();
-                $table->unsignedBigInteger('status_id')->nullable()->index();
                 $table->string('file_name')->nullable();
                 $table->integer('file_type')->nullable();
-                $table->unsignedBigInteger('integration_id')->nullable();
                 $table->timestamps();
                 $table->softDeletes();
 
                 $table->foreign('contact_id', "fk_$tableName"."_contacts")->references('id')->on('contacts')
                     ->onUpdate('CASCADE')->onDelete('CASCADE');
-                $table->foreign('status_id', "fk_$tableName"."_status")->references('id')->on('status')
+                $table->foreign('status_id', "fk_$tableName"."_status")->references('id')->on('statuses')
                     ->onUpdate('CASCADE')->onDelete('CASCADE');
             });
         }
@@ -44,6 +48,6 @@ class CreateApisTable extends Migration
      */
     public function down(string $tableName = "apis")
     {
-        Schema::dropIfExists($tableName);
+        Schema::connection('pg.socialhub.api')->dropIfExists($tableName);
     }
 }

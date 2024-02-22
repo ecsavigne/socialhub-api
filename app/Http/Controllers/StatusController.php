@@ -5,11 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CreateStatusRequest;
 use App\Http\Requests\UpdateStatusRequest;
 use App\Repositories\StatusRepository;
-use App\Http\Controllers\AppBaseController;
 use Illuminate\Http\Request;
-use Laracasts\Flash\Flash;
-use Prettus\Repository\Criteria\RequestCriteria;
-use Response;
 
 class StatusController extends Controller
 {
@@ -44,98 +40,32 @@ class StatusController extends Controller
         $this->statusRepository = $statusRepo;
     }
 
-    /**
-     * Display a listing of the Status.
-     *
-     * @param Request $request
-     * @return Response
-     */
     public function index(Request $request)
     {
+        $User = auth()->guard('api')->user();
         $input = $request->all();
-        $statuses = $this->statusRepository->filterStatuses($input);
-        return response()->json($statuses);
+        // $statuses = $this->statusRepository->filterStatuses($input);
+        // return response()->json($statuses);
+        $resp = $this->statusRepository->filter($input, $User);
+        return $resp->toJson();
     }
 
-    /**
-     * Show the form for creating a new Status.
-     *
-     * @return Response
-     */
-    public function create()
-    {
-        return view('statuses.create');
-    }
-
-    /**
-     * Store a newly created Status in storage.
-     *
-     * @param CreateStatusRequest $request
-     *
-     * @return Response
-     */
     public function store(CreateStatusRequest $request)
     {
         $input = $request->all();
-
-        $status = $this->statusRepository->create($input);
-
-        return redirect(route('statuses.index'));
+        $resp = $this->statusRepository->create($input);
+        return $resp->toJson();
     }
 
-    /**
-     * Display the specified Status.
-     *
-     * @param  int $id
-     *
-     * @return Response
-     */
-    public function show($id)
-    {
-        $status = $this->statusRepository->findWithoutFail($id);
-
-        return view('statuses.show')->with('status', $status);
-    }
-
-    /**
-     * Show the form for editing the specified Status.
-     *
-     * @param  int $id
-     *
-     * @return Response
-     */
-    public function edit($id)
-    {
-        $status = $this->statusRepository->findWithoutFail($id);
-
-        return view('statuses.edit')->with('status', $status);
-    }
-
-    /**
-     * Update the specified Status in storage.
-     *
-     * @param  int              $id
-     * @param UpdateStatusRequest $request
-     *
-     * @return Response
-     */
     public function update($id, UpdateStatusRequest $request)
     {
-        $status = $this->statusRepository->findWithoutFail($id);
-
-        $status = $this->statusRepository->update($id, $request->all());
+        $resp = $this->statusRepository->update($request->all(), $id);
+        return $resp->toJson();
     }
 
-    /**
-     * Remove the specified Status from storage.
-     *
-     * @param  int $id
-     *
-     * @return Response
-     */
     public function destroy($id)
     {
-        $status = $this->statusRepository->findWithoutFail($id);
-
+        $this->statusRepository->delete($id);
+        return "true";
     }
 }

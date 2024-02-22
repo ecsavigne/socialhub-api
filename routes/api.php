@@ -32,6 +32,9 @@ Route::group(['middleware' => 'client'], function ($router) {
     Route::post('deleteCompanyProducts', 'CompanyProductsController@deleteCompanyProducts');
 
     // contact routes
+
+    // contact routes
+    Route::resource('status', 'StatusController');
     
     // apis routes
     Route::get('apis', 'ApiController@index');
@@ -79,3 +82,6 @@ Route::get('createCompanyProductsInModule', 'TestController@createCompanyProduct
 Route::get('createCompanyInModule', 'TestController@createCompanyInModule');
 Route::get('firstOrCreateUser', 'TestController@firstOrCreateUser');
 Route::get('updateTunnels', 'TestController@updateTunnels');
+
+Route::get('availableStorage', 'SystemController@availableStorage');
+Route::get('freeHdSpace', 'SystemController@freeHdSpace');

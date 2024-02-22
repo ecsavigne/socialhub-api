@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up()
     {
-        Schema::create('company_products', function (Blueprint $table) {
+        Schema::connection('pg.socialhub.api')->create('company_products', function (Blueprint $table) {
             $table->id();
 
             $table->unsignedBigInteger('company_id');
@@ -33,6 +33,6 @@ return new class extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('company_products');
+        Schema::connection('pg.socialhub.api')->dropIfExists('company_products');
     }
 };

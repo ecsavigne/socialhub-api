@@ -13,7 +13,7 @@ class UserCompanyForeignKey extends Migration
      */
     public function up()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::connection('pg.socialhub.api')->table('users', function (Blueprint $table) {
             $table->foreign('company_id', 'fk_users_company')
               ->references('id')->on('companies')
                 ->onUpdate('CASCADE')->onDelete('CASCADE');
@@ -27,7 +27,7 @@ class UserCompanyForeignKey extends Migration
      */
     public function down()
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::connection('pg.socialhub.api')->table('users', function (Blueprint $table) {
             $table->dropForeign('fk_users_company');
         });
     }

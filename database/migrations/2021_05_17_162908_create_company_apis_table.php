@@ -13,7 +13,7 @@ class CreateCompanyApisTable extends Migration
      */
     public function up()
     {
-        Schema::create('company_apis', function (Blueprint $table) {
+        Schema::connection('pg.socialhub.api')->create('company_apis', function (Blueprint $table) {
             $table->unsignedBigInteger('id')->autoIncrement();
             $table->unsignedBigInteger('company_id')->index('fk_company_apis_company');
             $table->string('name', 500)->nullable();
@@ -36,6 +36,6 @@ class CreateCompanyApisTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('company_apis');
+        Schema::connection('pg.socialhub.api')->dropIfExists('company_apis');
     }
 }

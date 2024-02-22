@@ -17,14 +17,20 @@ class ApiRepository extends BaseRepository
 {
     public function getApis(array $input)
     {
-        $company_id = $input['company_id'] ?? null;
         $filter = ($input['filter']) ?? "";
-        $status_id = ($input['status_id']) ?? 0;
-        $integration_id = ($input['integration_id']) ?? 0;
         $with = (isset($input['with'])) ? json_decode($input['with']) : [];
         
+        $orderBy = $input['orderBy'] ?? 'id';
+        $orderMode = $input['orderMode'] ?? 'desc';
+        $perPage = $input['perPage'] ?? 10;
+
+        $company_id = $input['company_id'] ?? null;
+        $status_id = ($input['status_id']) ?? 0;
+        $integration_id = ($input['integration_id']) ?? 0;
+
         $betweenCreated = isset($input['created']) ? json_decode($input['created']) : null;
         $betweenUpdated = isset($input['updated']) ? json_decode($input['updated']) : null;
+
         $dates = [
             'created' => [
                 'begin' => $betweenCreated[0] ?? now()->startOfYear(), 
@@ -36,14 +42,18 @@ class ApiRepository extends BaseRepository
                 ]
             ];
             
-            $messages = new Api();
-            $messages::setGlobalTable($company_id);
-            $messages = $messages::with($with)
+        $messages = new Api();
+        $messages::setGlobalTable($company_id);
+        $messages = $messages
+            ::with($with)
             ->where(function($query) use ($filter){
                 if ($filter) {
-                  $query->where('id', 'like', "%$filter%");
-                  $query->orWhere('message', 'like', "%$filter%");
-                  $query->orWhere('message_id', 'like', "%$filter%");
+                    $query->whereHas('contact', function ($query) use ($filter) {
+                        $query->where('contacts.name', 'like', "%$filter%");
+                        $query->orWhere('contacts.phone', 'like', "%$filter%");
+                    }); 
+                    $query->orWhere('message', 'like', "%$filter%");
+                    $query->orWhere('message_id', 'like', "%$filter%");
                 }})
             ->where(function($query) use ($status_id){
                 if ($status_id) {
@@ -62,7 +72,8 @@ class ApiRepository extends BaseRepository
                   $query->whereBetween('updated_at', [$dates['updated']['begin'], $dates['updated']['end']]);
                 }})
             ->latest('updated_at')
-            ->paginate(10);
+            ->orderBy($orderBy, $orderMode)
+            ->Paginate($perPage);
             
         return $messages;
     }

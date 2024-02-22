@@ -189,6 +189,14 @@ return [
                 'minProcesses' => 2,
                 'maxProcesses' => 10,
                 'tries' => 1,
+            ],
+            'supervisor-copy_rows' => [
+                'connection' => 'redis',
+                'queue' => 'copy_rows',
+                'balance' => 'auto',
+                'minProcesses' => 2,
+                'maxProcesses' => 10,
+                'tries' => 1,
             ]
         ],
 

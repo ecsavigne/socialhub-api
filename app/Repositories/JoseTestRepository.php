@@ -2,28 +2,18 @@
 
 namespace App\Repositories;
 
+use App\Jobs\CopyRowJob;
 use App\Models\Api;
 use App\Models\Contact;
-use App\Models\Status;
-use App\Repositories\Base\Repository;
-// use InfyOm\Generator\Common\BaseRepository;
-use App\Repositories\BaseRepository;
+use App\Repositories\Company\CompanyRepository;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
-/**
- * Class StatusRepository
- * @package App\Repositories
- * @version April 9, 2020, 6:33 pm -03
- *
- * @method Status findWithoutFail($id, $columns = ['*'])
- * @method Status find($id, $columns = ['*'])
- * @method Status first($columns = ['*'])
-*/
 class JoseTestRepository
 {
 
     //(new JoseTestRepository(app()))->changeNumber();
-    public function changeNumber()
-    {   
+    public function changeNumber() {   
         $companiId = 3070;
         
         $Contacts = Contact::where('phone', 'like',  '%'.'+'.'%')->where('company_id', $companiId)->get(); 
@@ -61,5 +51,71 @@ class JoseTestRepository
             }   
         }
         echo $i;
+    }
+
+    // (new JoseTestRepository(app()))->migrate();
+    public function migrate() {
+        $schemas = [
+            'socialhub.api', 
+            // 'socialhub.bling', 
+            // 'socialhub.tiny', 
+            // 'socialhub.tray', 
+            // 'socialhub.tracking', 
+            // 'socialhub.shippings', 
+            // 'socialhub.contaazul'
+        ];
+
+        foreach ($schemas as $schema) {
+            $this->fromMysqlToPostgres($schema);            
+        }
+    }
+
+    public function fromMysqlToPostgres($connectionOrigin) {
+        $connectionDestination = "pg.$connectionOrigin";
+
+        $standardTables = [
+            'companies',
+            'users',
+            'statuses',
+            'messages_types',
+            'contacts',
+            'apis',
+            'company_apis',
+            'temporary_tokens',
+            'company_products',
+        ];
+        
+        foreach ($standardTables as $table) {
+            // DB::connection($connectionDestination)->table($table)->truncate();            
+            DB::connection($connectionOrigin)->table($table)->orderBy('id', 'ASC')
+            ->chunk(5000, function ($objs) use ($connectionOrigin, $connectionDestination, $table) {
+                foreach ($objs as $obj) {
+                    CopyRowJob::dispatch($connectionOrigin, $connectionDestination, $table, $obj, 'copy_rows');
+                }
+                usleep(450);
+            });
+            break;
+        }
+        
+        $tables = Schema::connection($connectionOrigin)->getAllTables();
+        foreach ($tables as $tableObj) {
+            if (is_numeric($table)) {
+                $table = ((array)$tableObj)["Tables_in_socialhub.api"];            
+                (new CompanyRepository(app()))->createApisTable($table);
+                // DB::connection($connectionDestination)->table($table)->truncate();
+                
+                DB::connection($connectionOrigin)->table($table)->orderBy('id', 'ASC')
+                    ->chunk(5000, function ($objs) use ($connectionOrigin, $connectionDestination, $table) {
+                        foreach ($objs as $obj) {
+                            CopyRowJob::dispatch($connectionOrigin, $connectionDestination, $table, $obj, 'copy_rows');
+                        }
+                        usleep(450);
+                    });
+            }            
+        }
+    }
+
+    public function saveRow($connectionOrigin, $connectionDestination, $table, $obj) {
+        DB::connection($connectionDestination)->table($table)->insert((array)$obj);
     }
 }

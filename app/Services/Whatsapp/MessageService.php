@@ -18,22 +18,28 @@ class MessageService
             $resp = (new HttpServiceBusiness())->checkWhatsapp($companyApi, $phone_number);
     
             if (isset($resp->status) && !$resp->status) {
-                $contact->update(['verified' => StatusController::CONTACT_INVALID]);
+                // $contact->update(['verified' => StatusController::CONTACT_INVALID]);
+                Contact::where('id', $contact->id)->update(['verified' => StatusController::CONTACT_INVALID]);
                 $apiMessage->update(['status_id' => StatusController::API_FAIL]);
                 return;
             } else {
                 if ($phone_number != $contact->phone) {
                     $ifAlreadyExist = Contact::where('company_id', $companyApi->company_id)->where('phone', $phone_number)->first();
+                    
+                    try {
+                        Log::alert("Here 1: $companyApi->company_id");
+                        $contact->verified = StatusController::CONTACT_VALID;
+                        $contact->phone = $phone_number;
+                        $contact->save();
+                    } catch (\Throwable $th) {
+                        //throw $th;
+                    }
 
                     if ($ifAlreadyExist) {
                         $contact = $ifAlreadyExist;
                         $apiMessage->update(['contact_id' => $ifAlreadyExist->id]);
-                    } else {
-                        $contact->phone = $phone_number;
                     }
                 }
-                $contact->verified = StatusController::CONTACT_VALID;
-                $contact->save();
             }
     
             if (!$apiMessage['file_name']) {
@@ -42,16 +48,25 @@ class MessageService
                 $responseJson = (new HttpServiceBusiness())->sendFileToWhatsapp($companyApi, $contact, $apiMessage->file_name, $apiMessage->file_type, $apiMessage->message);
             }
     
-            if ($responseJson->status) {
-                Log::debug("MessageService-send: Company $contact->company_id has send successfully the message $apiMessage->id to Contact $contact->id ($contact->phone)");
-                $apiMessage->message_id = $responseJson->MsgID;
-                $apiMessage->status_id = StatusController::API_SENDED;
-                $apiMessage->sended = true;
+            if ($responseJson) {
+                if ($responseJson->status) {
+                    Log::debug("MessageService-send: Company $contact->company_id has send successfully the message $apiMessage->id to Contact $contact->id ($contact->phone)");
+                    $apiMessage->message_id = $responseJson->MsgID;
+                    $apiMessage->status_id = StatusController::API_SENDED;
+                    $apiMessage->sended = true;
+                } 
+                else {
+                    Log::debug("MessageService-send: Company $contact->company_id  has FAILED sending the message $apiMessage->id to Contact $contact->id ($contact->phone). Service response is: ", [$responseJson]);
+                    $apiMessage->status_id = StatusController::API_FAIL;
+                    $apiMessage->sended = false;
+                }
             } else {
-                Log::debug("MessageService-send: Company $contact->company_id  has FAILED sending the message $apiMessage->id to Contact $contact->id ($contact->phone). Service response is: ", [$responseJson]);
-                $apiMessage->status_id = StatusController::API_FAIL;
-                $apiMessage->sended = false;
+                if ($responseJson === null) {
+                    $apiMessage->status_id = StatusController::API_FAIL;
+                    $apiMessage->sended = false;
+                }
             }
+            
             $apiMessage->save();
             
         } catch (\Throwable $th) {
