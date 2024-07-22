@@ -83,12 +83,11 @@ class MessageService
             $resp = (new HttpServiceBusiness())->checkGroup($companyApi, $group);
 
             if (isset($resp->status) && !$resp->status) {
-                $contact->update(['verified' => StatusController::CONTACT_INVALID]);
+                Contact::where('id', $contact->id)->update(['verified' => StatusController::CONTACT_INVALID]);
                 $apiMessage->update(['status_id' => StatusController::API_FAIL]);
                 return;
             } else {
-                $contact->verified = StatusController::CONTACT_VALID;
-                $contact->save();
+                Contact::where('id', $contact->id)->update(['verified' => StatusController::CONTACT_VALID]);
             }
     
             if (!$apiMessage['file_name']) {

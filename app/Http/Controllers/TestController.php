@@ -93,7 +93,7 @@ class TestController extends Controller
     public function firstOrCreateUser(Request $request) {
       Log::debug("TestController -> firstOrCreateUser.");
       $user = $request->all();
-      if ($user['role_id'] == 1 || $user['role_id'] == 2) {
+      if ($user['role_id'] == 1 || $user['role_id'] == 2 || $user['role_id'] == 5) {
         User::firstOrCreate(['id' => $user['id']], $user);
       } else {
         $company = Company::where('id', $user['company_id'])->first();

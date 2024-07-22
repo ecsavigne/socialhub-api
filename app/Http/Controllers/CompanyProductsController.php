@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\CompanyProducts;
+use App\Models\Company;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 
 class CompanyProductsController extends Controller
@@ -26,5 +28,17 @@ class CompanyProductsController extends Controller
         $input = $request->all();
         $resp = CompanyProducts::where('company_id', $input['company_id'])->delete();
         return $resp;
+    }
+
+    public function getProductStatistics($id) {
+        $User = auth()->guard('api')->user();
+        Log::debug("MONITORING-LOG CompanyProductsController-getProductStatistics -> user $User->id -> company $User->company_id");
+        $company = Company::find($id);
+        $ammount = $company->ammountMessagesSendedOnMonth();
+        $plan = CompanyProducts::whereCompanyId($company->id)->first()->quantity;
+        return response()->json(['data' => [
+                'quantity' => $plan,
+                'consumed' => $ammount
+            ]], 200);
     }
 }

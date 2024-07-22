@@ -35,9 +35,9 @@ class StatusController extends Controller
     /** @var  StatusRepository */
     private $statusRepository;
 
-    public function __construct(StatusRepository $statusRepo)
+    public function __construct(StatusRepository $statusRepository)
     {
-        $this->statusRepository = $statusRepo;
+        $this->statusRepository = $statusRepository;
     }
 
     public function index(Request $request)

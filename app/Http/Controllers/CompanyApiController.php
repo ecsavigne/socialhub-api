@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CompanyApi;
 use App\Repositories\CompanyApi\CompanyApiRepository;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class CompanyApiController extends Controller
 {
@@ -96,5 +97,23 @@ class CompanyApiController extends Controller
         $company->forceDelete();
         
         return response('Integração deletada com sucesso', 200);
+    }
+
+    public function updateIntegrationWhtasapp(Request $request)
+    {
+        $whatsapp = $request->newWhatsapp;
+        $api_tunnel = $request->api_tunnel;
+        Log::debug("MONITORING-LOG CompanyController-updateIntegrationWhtasapp -> company $request->companyId data: ", [$request->all()]);
+        try {
+            CompanyApi::where('whatsapp', $request->oldWhatsapp)->update([
+                    'whatsapp' => $whatsapp,
+                    'api_tunnel' => $api_tunnel
+                ]);
+            return response()->json('Whatsapp of Integrations successfully updated', 200);
+        } catch (\Throwable $th) {
+            Log::debug((string)$th);
+            return response()->json('Failure when updating WhatsApp integration', 509);
+        }
+
     }
 }

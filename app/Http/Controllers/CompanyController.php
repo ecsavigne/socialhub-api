@@ -7,6 +7,7 @@ use App\Models\CompanyApi;
 use App\Models\User;
 use App\Repositories\Company\CompanyRepository;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class CompanyController extends Controller
 {
@@ -49,7 +50,7 @@ class CompanyController extends Controller
             if (!$company) {
                 $company = $this->companyRepository->create($input[0]);
                 $this->companyRepository->createApisTable($input[0]['id']);
-                $this->companyRepository->createWatchdogTable($input[0]['id']);
+                // $this->companyRepository->createWatchdogTable($input[0]['id']);
             } else {
                 $company->restore();
                 $company->update($input[0]);
@@ -82,6 +83,7 @@ class CompanyController extends Controller
     public function update(Request $request, $id)
     {
         $input = $request->all();
+        // Log::debug("MONITORING-LOG CompanyController-update -> company $id data: ", [$input]);
         $company = $this->companyRepository->find($id);
         $company = $this->companyRepository->update($input, $id);
 

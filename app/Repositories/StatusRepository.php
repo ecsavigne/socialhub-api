@@ -4,6 +4,8 @@ namespace App\Repositories;
 
 use App\Models\Status;
 use App\Repositories\Base\Repository;
+use Prettus\Repository\Eloquent\BaseRepository;
+
 // use App\Models\Status;
 // use App\Repositories\BaseRepository;
 // use InfyOm\Generator\Common\BaseRepository;
@@ -18,7 +20,7 @@ use App\Repositories\Base\Repository;
  * @method Status find($id, $columns = ['*'])
  * @method Status first($columns = ['*'])
 */
-class StatusRepository extends Repository
+class StatusRepository extends BaseRepository
 {
     /**
      * @var array

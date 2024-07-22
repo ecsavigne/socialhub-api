@@ -83,7 +83,9 @@ class ApiRepository extends BaseRepository
         try {
             $url = "{$companyApi->getTunnel()}/getHistoryPageApi";
             $firstMessageId = $companyApi->apis()->whereNotNull('message_id')->oldest('updated_at')->first()->message_id;
-    
+            if ($companyApi->company_id == 770) {
+                Log::debug("AAAAAAAAAAAAAA", [$url, $firstMessageId]);
+            }
             $messages = Http::asForm()->post($url, [
                 'RemoteJid' => $input['phone'],
                 'CompanyId' => $companyApi->company_id,

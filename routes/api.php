@@ -24,12 +24,16 @@ Route::group(['middleware' => 'client'], function ($router) {
     Route::resource('companiesApi', 'CompanyApiController');
     Route::resource('companies', 'CompanyController');
     Route::get('deleteFullCompany', 'CompanyController@deleteFullCompany');
+    
+
 
     //company products
 
     Route::resource('CompanyProducts', 'CompanyProductsController');
     Route::post('createCompanyProducts', 'CompanyProductsController@createCompanyProducts');
     Route::post('deleteCompanyProducts', 'CompanyProductsController@deleteCompanyProducts');
+    Route::get('getProductStatistics/{id}', 'CompanyProductsController@getProductStatistics');
+
 
     // contact routes
 
@@ -75,6 +79,7 @@ Route::get('test', 'TestController@index');
 
 Route::post('postUsers', 'UserController@store');
 Route::post('postCompanies', 'CompanyController@store');
+Route::post('updateIntegrationWhtasapp', 'CompanyApiController@updateIntegrationWhtasapp');
 Route::post('updateCompanyWhtasapp', 'CompanyController@updateCompanyWhtasapp');
 Route::post('archiveFullCompany', 'CompanyController@archiveFullCompany');
 
