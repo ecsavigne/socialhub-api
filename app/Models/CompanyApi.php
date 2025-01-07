@@ -16,7 +16,8 @@ class CompanyApi extends Model
         'api_token',
         'api_contracted',
         'whatsapp',
-        'api_tunnel'
+        'api_tunnel',
+        'chatbot_intercept_contact'
     ];
 
     protected $casts = [
@@ -25,7 +26,8 @@ class CompanyApi extends Model
         'api_token' => 'string',
         'api_contracted' => 'integer',
         'whatsapp' => 'string', 
-        'api_tunnel' =>'string'
+        'api_tunnel' =>'string',
+        'chatbot_intercept_contact' =>'boolean'
     ];
 
     public function getTunnel()

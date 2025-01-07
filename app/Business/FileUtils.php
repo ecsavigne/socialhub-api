@@ -89,8 +89,8 @@ class FileUtils
         $extensions = [
             'imageExtensions' => ['png', 'jpeg', 'jpg'],
             'documentExtensions' => ['pdf', 'csv', 'xls', 'xlsx', 'doc', 'txt'],
-            'audioExtensions' => ['ogg', 'mp3'],
-            'videoExtensions' => ['mp4']
+            'audioExtensions' => ['ogg', 'oga','opus','weba', 'mp3', 'acc'],
+            'videoExtensions' => ['mp4', 'webm']
         ];
 
         foreach ($extensions as $key => $extension) {

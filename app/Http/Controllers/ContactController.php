@@ -209,4 +209,68 @@ class ContactController extends Controller
             throw $th;
         }
     }
+
+    public function traitNew($input, $token, $operation, int $id = null): array
+    {
+        try {
+            $CompanyApi = CompanyApi::whereApiToken($token)->first();
+            if(!$CompanyApi) {
+                $data['success'] = false;
+                $data['message'] = 'invalid api_token!';
+                $code = 400;
+            } else {
+                $isCorrectNumber = Phone::preCheckIsWhatsapp($input['phone']);
+
+                if (!$isCorrectNumber) {
+                    $data['success'] = false;
+                    $data['message'] = 'invalid whatsapp number!';
+                    $code = 400;
+                } else {
+                    $input['company_id'] = $CompanyApi->company_id;
+                    switch ($operation) {
+                        case 'create':
+                            $contact = $this->contactRepository->where([
+                                ['company_id', $input['company_id']],
+                                ['phone', $input['phone']]
+                            ])->first();
+                            if (!$contact) {
+                                $contact = $this->contactRepository->create($input);
+                                $data['success'] = true;
+                                $data['message'] = 'Contact stored successfully!';
+                                $data['data'] = $contact;
+                                $code = 200;
+                            } else {
+                                $data['success'] = false;
+                                $data['message'] = 'Contact already exists!';
+                                $code = 400;
+                            }
+                            break;
+                        case 'update':
+                            $contact = $this->contactRepository->where('id', $id)->first();
+                            if ($contact) {
+                                $contact = $this->contactRepository->update($input, $id);
+                                $data['success'] = true;
+                                $data['message'] = 'Contact updated successfully!';
+                                $data['data'] = $contact;
+                                $code = 200;
+                            } else {
+                                $data['success'] = false;
+                                $data['message'] = 'contact not found!';
+                                $code = 400;
+                            }
+                            break;
+                    }                    
+                }
+            }
+            return [
+                'response' => [
+                    'data' => $data,
+                    'code' => $code
+                ]
+            ];
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
 }

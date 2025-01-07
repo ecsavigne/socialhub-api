@@ -29,7 +29,8 @@ class ApiBusiness
                 $query
                     ->where('api_contracted', true)
                     ->whereNull('deleted_at');
-            })->get();
+            })->get()
+            ->unique('id');
         
         foreach($Companies as $company) {
             if ($this->isPossibleByPlan($company)) {
@@ -63,6 +64,7 @@ class ApiBusiness
                 foreach($apiMessages as $apiMessage) {
                     Log::debug("ApiBusiness-processCompanyApi: Company $companyApi->company_id has dispatched the message $apiMessage->id");
                     ProcessApiMessage::dispatch($companyApi, (Object) $apiMessage->toArray(), "process_api_message");
+
                     sleep(5);
                 }
             } else {

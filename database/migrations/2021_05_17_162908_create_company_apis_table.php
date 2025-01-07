@@ -21,6 +21,7 @@ class CreateCompanyApisTable extends Migration
             $table->string('api_tunnel')->nullable();
             $table->string('api_token', 500)->nullable();
             $table->integer('api_contracted')->nullable()->default(0);
+            $table->integer('chatbot_intercept_contact')->default(1);
             $table->timestamps();
             $table->softDeletes();
 

@@ -126,13 +126,15 @@ class HttpServiceBusiness
     public function checkWhatsapp(CompanyApi $companyApi, string &$phone) {
         $contactInfo  = null;
         try {
-            $url = "{$companyApi->getTunnel()}/CheckItsWhatsapp";
+            $url = "{$companyApi->getTunnel()}/CheckItsWhatsapps";
             $params = [
-                'RemoteJid' => $phone,
+                'Numbers' => json_encode([$phone]),
                 'RequestOrigin' => 'RequestOrigin-API-checkWhatsapp'
             ];
             $contactInfo = Http::get($url, $params)->object();
-            if ($contactInfo->jid) $phone = $contactInfo->jid;
+            $jid = isset($contactInfo->verifyNumbers->$phone->Jid) ? $contactInfo->verifyNumbers->$phone->Jid : $phone;
+            $phone = preg_replace('/[^\d]/', '', $jid);
+            // if ($contactInfo->jid) $phone = $contactInfo->jid;
             return $contactInfo;
         } catch (\Throwable $th) {
             Log::error('HttpServiceBusiness-checkWhatsapp: an EXCEPTION occurr: ' . (string)$th);

@@ -13,7 +13,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use App\Models\Contact;
-
+use Illuminate\Support\Facades\Redis;
 
 class ProcessApiMessage implements ShouldQueue
 {
@@ -22,13 +22,47 @@ class ProcessApiMessage implements ShouldQueue
     public $companyApi;
     public $apiMessage;
 
+    protected $jobId;
+    public $uniqueFor = 3600; // 1 hour
     /**
      * Create a new job instance.
      *
      * @return void
      */
+
+     public function uniqueId()
+     {
+         return $this->jobId; 
+     }
+ 
+     public function uniqueJob()
+     {
+         $id = $this->uniqueId();
+         $key = "jobs:unique:{$id}";
+ 
+         return Redis::set($key, true, 'EX', $this->uniqueFor, 'NX');
+     }
+ 
+     public function deleteUniqueJob()
+     {
+         $id = $this->uniqueId();
+         $key = "jobs:unique:{$id}";
+ 
+         Redis::del($key);
+     }
+ 
+     public function __destruct()
+     {
+         $this->deleteUniqueJob();
+     }
+ 
     public function __construct(CompanyApi $companyApi, Object $apiMessage, $queue)
     {
+       $this->jobId = "{$companyApi->company_id}_{$apiMessage->id}";
+
+    //    if (!$this->uniqueJob()) {
+    //        throw new \Exception('Job already exists');
+    //    } 
        $this->apiMessage = $apiMessage;
        $this->companyApi = $companyApi;
 
@@ -43,6 +77,11 @@ class ProcessApiMessage implements ShouldQueue
      */
     public function handle()
     {
-       (new ApiBusiness())->processApiMessage($this->companyApi, $this->apiMessage);
+      if (!$this->uniqueJob()) {
+        Log::debug("Tried to dispatch a duplicate job ProcessApiMessage: Company: $this->companyApi, apiMessageId: ", [$this->apiMessage->id]);
+        return;
+     }
+
+      (new ApiBusiness())->processApiMessage($this->companyApi, $this->apiMessage);
     }
 }
