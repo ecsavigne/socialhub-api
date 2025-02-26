@@ -6,6 +6,7 @@ use App\Models\CompanyApi;
 use Illuminate\Http\Request;
 use App\Services\Whatsapp\Phone;
 use App\Jobs\SendWhatsAppMsg;
+// use App\Jobs\SendWhatsappMessage;
 use App\Models\Contact;
 use App\Repositories\Api\ApiRepository;
 use App\Services\Http\HttpServiceBusiness;
@@ -60,6 +61,7 @@ class ApiController extends Controller
                     $api = $this->apiRepository->storeMessages($input, $CompanyApi);
                     if ($request->withoutRestriction) {
                         SendWhatsAppMsg::dispatch($CompanyApi, $api->id, 'api_messages');
+                        // SendWhatsappMessage::dispatch($CompanyApi, $api->id, 'api_messages');
                         $data['message'] = 'Message queued successfully. Will be send immediately!';
                     } else {
                         $data['message'] = 'Message stored successfully. Will be processing in few seconds!';
@@ -127,6 +129,7 @@ class ApiController extends Controller
                 $data['success'] = true;
                 if ($request->withoutRestriction) {
                     SendWhatsAppMsg::dispatch($CompanyApi, $api->id, true, 'api_messages');
+                    // SendWhatsappMessage::dispatch($CompanyApi, $api->id, true, 'api_messages');
                     $data['message'] = 'Message queued successfully. Will be send immediately!';
                 } else {
                     $data['message'] = 'Message stored successfully. Will be processing in few seconds!';

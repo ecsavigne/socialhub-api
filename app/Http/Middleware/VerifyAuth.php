@@ -30,33 +30,19 @@ class VerifyAuth
             return response()->json($data, $code);
         }
         
-        if ($request->path() == 'api/sendMessage' && !$request->filled(['api_token', 'phone', 'message'])) {
-            return response()->json($data, $code);
+        if ($request->path() == 'api/sendMessage') {
+            if ((!$request->filled(['api_token', 'phone'])) || (!$request->filled('message') && !($request->hasFile('file') && $request->file('file')->isValid())))
+                return response()->json($data, $code);
         }
 
-        if ($request->path() == 'api/sendGroupMessage' && !$request->filled(['api_token', 'group', 'message'])) {
-            return response()->json($data, $code);
+        if ($request->path() == 'api/sendGroupMessage') {
+            if ((!$request->filled(['api_token', 'group'])) || (!$request->filled('message') && !($request->hasFile('file') && $request->file('file')->isValid())))
+                return response()->json($data, $code);
         }
 
         if ($request->path() == 'api/getMessages' && !$request->filled(['api_token', 'phone'])) {
             return response()->json($data, $code);
         }
-
-        // if ($request->isMethod('get') || $request->isMethod('delete')) {
-        //     if (!$request->filled(['api_token'])) {
-        //         return response()->json($data, $code);
-        //     }
-        // } else {
-        //     if (($request->path() == 'api/sendMessage' || $request->path() == 'api/sendGroupMessage') && !$request->filled(['api_token', 'phone', 'message'])) {
-        //         if (!$request->hasFile('file')) {
-        //             return response()->json($data, $code);
-        //         }
-        //     } else {
-        //         if (!$request->filled(['api_token', 'phone'])) {
-        //             return response()->json($data, $code);
-        //         }
-        //     }
-        // }
         
         return $next($request);
     }
