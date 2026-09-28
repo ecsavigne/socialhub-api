@@ -26,6 +26,9 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('command:process_companies')->cron('*/3 * * * *');
         $schedule->command('command:Purge_logs')->dailyAt('23:59');
+        
+        // Limpiar Redis y reiniciar Horizon cada 6 horas
+        $schedule->command('horizon:restart-clean')->everySixHours();
     }
 
     /**

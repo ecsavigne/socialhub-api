@@ -6,6 +6,7 @@ use App\Http\Controllers\StatusController;
 use App\Models\CompanyApi;
 use App\Models\Contact;
 use App\Services\Http\HttpServiceBusiness;
+use App\Services\Whatsapp\Phone;
 use Illuminate\Support\Facades\Log;
 
 class MessageService
@@ -13,32 +14,53 @@ class MessageService
     public function send(CompanyApi $companyApi, int $api_id) {
         try {
             $apiMessage = $companyApi->apis()->find($api_id);
+
+            if (!$apiMessage || (int) $apiMessage->status_id !== StatusController::API_PROCESSING) {
+                Log::debug("MessageService-send: skip api_id $api_id, status=" . ($apiMessage->status_id ?? 'missing'));
+                return false;
+            }
+
             $contact = $apiMessage->contact;
-            $phone_number2 = $contact->phone;
-            $phone_number = $contact->phone;
-            $resp = (new HttpServiceBusiness())->checkWhatsapp($companyApi, $phone_number);
-            if (isset($resp->verifyNumbers->$phone_number2) && !$resp->verifyNumbers->$phone_number2->IsIn) {
-                // $contact->update(['verified' => StatusController::CONTACT_INVALID]);
+            $queryKey = $contact->phone;
+
+            if (!Phone::preCheckIsWhatsapp($queryKey)) {
+                Log::debug("MessageService-send: invalid phone format for contact {$contact->id} ({$contact->phone})");
                 Contact::where('id', $contact->id)->update(['verified' => StatusController::CONTACT_INVALID]);
                 $apiMessage->update(['status_id' => StatusController::API_FAIL]);
                 return;
-            } else {
-                if ($phone_number != $contact->phone) {
-                    $ifAlreadyExist = Contact::where('company_id', $companyApi->company_id)->where('phone', $phone_number)->first();
-                    if ($ifAlreadyExist) {
-                        $apiMessage->update(['contact_id' => $ifAlreadyExist->id]);
-                        $contact = $ifAlreadyExist;
-                    }else{
-                        try {
-                            Log::alert("Here 1: $companyApi->company_id");
-                            $contact->verified = StatusController::CONTACT_VALID;
-                            $contact->phone = $phone_number;
-                            $contact->save();
-                        } catch (\Throwable $th) {
-                            //throw $th;
-                        }
+            }
+
+            $canonicalPhone = $queryKey;
+            $resp = (new HttpServiceBusiness())->checkWhatsapp($companyApi, $canonicalPhone);
+
+            $isValidNumber = $resp
+                && isset($resp->verifyNumbers->$queryKey)
+                && $resp->verifyNumbers->$queryKey->IsIn;
+
+            if (!$isValidNumber) {
+                Contact::where('id', $contact->id)->update(['verified' => StatusController::CONTACT_INVALID]);
+                $apiMessage->update(['status_id' => StatusController::API_FAIL]);
+                return;
+            }
+
+            if ($canonicalPhone !== $contact->phone) {
+                $ifAlreadyExist = Contact::where('company_id', $companyApi->company_id)
+                    ->where('phone', $canonicalPhone)
+                    ->first();
+                if ($ifAlreadyExist) {
+                    $apiMessage->update(['contact_id' => $ifAlreadyExist->id]);
+                    $contact = $ifAlreadyExist;
+                } else {
+                    try {
+                        $contact->verified = StatusController::CONTACT_VALID;
+                        $contact->phone = $canonicalPhone;
+                        $contact->save();
+                    } catch (\Throwable $th) {
+                        // duplicate phone race — contact may already exist
                     }
                 }
+            } else {
+                Contact::where('id', $contact->id)->update(['verified' => StatusController::CONTACT_VALID]);
             }
     
             if (!$apiMessage['file_name']) {
@@ -100,11 +122,17 @@ class MessageService
     public function sendToGroup(CompanyApi $companyApi, int $api_id) {
         try {
             $apiMessage = $companyApi->apis()->find($api_id);
+
+            if (!$apiMessage || (int) $apiMessage->status_id !== StatusController::API_PROCESSING) {
+                Log::debug("MessageService-sendToGroup: skip api_id $api_id, status=" . ($apiMessage->status_id ?? 'missing'));
+                return false;
+            }
+
             $contact = $apiMessage->contact;
             $group = $contact->phone;
             $resp = (new HttpServiceBusiness())->checkGroup($companyApi, $group);
 
-            if (isset($resp->status) && !$resp->status) {
+            if ($resp === null || (isset($resp->status) && !$resp->status)) {
                 Contact::where('id', $contact->id)->update(['verified' => StatusController::CONTACT_INVALID]);
                 $apiMessage->update(['status_id' => StatusController::API_FAIL]);
                 return;
@@ -118,13 +146,17 @@ class MessageService
                 $responseJson = (new HttpServiceBusiness())->sendFileToWhatsapp($companyApi, $contact, $apiMessage->file_name, $apiMessage->file_type, $apiMessage->message, true);
             }
     
-            if ($responseJson->status) {
+            if ($responseJson && $responseJson->status) {
                 Log::debug("MessageService-sendToGroup: Company $contact->company_id has send successfully the message $apiMessage->id to Group $contact->id ($contact->phone)");
                 $apiMessage->message_id = $responseJson->MsgID;
                 $apiMessage->status_id = StatusController::API_SENDED;
                 $apiMessage->sended = true;
             } else {
-                Log::debug("MessageService-sendToGroup: Company $contact->company_id  has FAILED sending the message $apiMessage->id to Group $contact->id ($contact->phone). Service response is: ", [$responseJson]);
+                if ($responseJson === null) {
+                    Log::debug("MessageService-sendToGroup: Company $contact->company_id has FAILED sending the message $apiMessage->id to Group $contact->id ($contact->phone). Service response is null");
+                } else {
+                    Log::debug("MessageService-sendToGroup: Company $contact->company_id  has FAILED sending the message $apiMessage->id to Group $contact->id ($contact->phone). Service response is: ", [$responseJson]);
+                }
                 $apiMessage->status_id = StatusController::API_FAIL;
                 $apiMessage->sended = false;
             }

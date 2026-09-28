@@ -35,7 +35,9 @@ class CompanyProductsController extends Controller
         Log::debug("MONITORING-LOG CompanyProductsController-getProductStatistics -> user $User->id -> company $User->company_id");
         $company = Company::find($id);
         $ammount = $company->ammountMessagesSendedOnMonth();
-        $plan = CompanyProducts::whereCompanyId($company->id)->first()->quantity;
+        $companyProducts = CompanyProducts::whereCompanyId($company->id)->first();
+        Log::debug("MONITORING-LOG CompanyProductsController-getProductStatistics -> companyProducts", [$companyProducts]);
+        $plan = $companyProducts->quantity;
         return response()->json(['data' => [
                 'quantity' => $plan,
                 'consumed' => $ammount

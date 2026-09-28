@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Controllers\StatusController;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -51,9 +52,9 @@ class CompanyApi extends Model
     {
         $statistics = [];
         $statistics['captured_sales'] = $this->apis()->count();
-        $statistics['waiting_messages'] = $this->apis()->whereBetween('created_at', [$start_date, $end_date])->where('status_id', 1)->count();
-        $statistics['sended_messages'] = $this->apis()->whereBetween('created_at', [$start_date, $end_date])->where('status_id', 2)->count();
-        $statistics['fail_messages'] = $this->apis()->whereBetween('created_at', [$start_date, $end_date])->where('status_id', 7)->count();
+        $statistics['waiting_messages'] = $this->apis()->whereBetween('created_at', [$start_date, $end_date])->where('status_id', StatusController::API_RECEIVED)->count();
+        $statistics['sended_messages'] = $this->apis()->whereBetween('created_at', [$start_date, $end_date])->where('status_id', StatusController::API_SENDED)->count();
+        $statistics['fail_messages'] = $this->apis()->whereBetween('created_at', [$start_date, $end_date])->where('status_id', StatusController::API_FAIL)->count();
         return $statistics;
     }
 }

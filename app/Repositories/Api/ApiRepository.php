@@ -138,6 +138,7 @@ class ApiRepository extends BaseRepository
         $api = new Api();
         $api::setGlobalTable($CompanyApi->company->id);
         $api = $api::create($input);
+        Log::debug("MONITORING-LOG ApiRepository-storeMessages: Company $CompanyApi->company_id integration_id $CompanyApi->id contact $Contact->id and message is", [$api]);
 
         return $api;
     }

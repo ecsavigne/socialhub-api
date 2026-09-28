@@ -9,11 +9,15 @@ use Illuminate\Http\Request;
 
 class StatusController extends Controller
 {
-    const API_RECEIVED = 1; 
-    const API_SENDED   = 2; 
-    const API_STOPPED  = 3; 
-    const API_FAIL     = 4;
-    
+    /**
+     * Valores de apis.status_id = status.statusable_id (convención front / morphOne en Api).
+     */
+    const API_RECEIVED   = 1;
+    const API_SENDED     = 2;
+    const API_STOPPED    = 3;
+    const API_FAIL       = 4;
+    const API_PROCESSING = 5;
+
     const CONTACT_TO_VERIFY     = 1; 
     const CONTACT_VALID         = 2; 
     const CONTACT_INVALID       = 3;

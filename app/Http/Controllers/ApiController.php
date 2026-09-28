@@ -43,9 +43,7 @@ class ApiController extends Controller
                 ];
                 $code = 400;
             } else {
-                // $isCorrectNumber = Phone::preCheckIsWhatsapp($input['phone']);
-                $isCorrectNumber = true;
-                $input['phone'] = preg_replace("/[^0-9]/", "", $input['phone']);
+                $isCorrectNumber = Phone::preCheckIsWhatsapp($input['phone']);
 
                 if (!$isCorrectNumber) {
                     $data = [

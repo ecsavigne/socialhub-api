@@ -3,17 +3,19 @@
 namespace App\Jobs;
 
 use App\Http\Controllers\StatusController;
+use App\Models\Api;
 use App\Models\CompanyApi;
+use App\Services\Whatsapp\MessageService;
+use Exception;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\Services\Whatsapp\MessageService;
-use Exception;
 use Illuminate\Support\Facades\Log;
 
-class SendWhatsappMessage implements ShouldQueue
+class SendWhatsappMessage implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -22,12 +24,9 @@ class SendWhatsappMessage implements ShouldQueue
     public $isGroup;
     public $tries = 1;
 
-    /**
-     * Create a new job instance.
-     *
-     * @return void
-     */
-    public function __construct(CompanyApi $companyApi, int $api_id, ?bool $isGroup = false, string $queue = 'api_messages')
+    public int $uniqueFor = 3600;
+
+    public function __construct(CompanyApi $companyApi, int $api_id, ?bool $isGroup = false, string $queue = 'send_whatsapp_message')
     {
         $this->companyApi = $companyApi;
         $this->api_id = $api_id;
@@ -37,13 +36,30 @@ class SendWhatsappMessage implements ShouldQueue
         $this->delay = 1;
     }
 
-    /**
-     * Execute the job.
-     *
-     * @return void
-     */
+    public function uniqueId(): string
+    {
+        return 'send_whatsapp_' . $this->api_id;
+    }
+
     public function handle()
-    {   
+    {
+        try {
+            $this->companyApi = $this->companyApi->fresh();
+            if (!$this->companyApi) {
+                Log::error("SendWhatsappMessage-Job: CompanyApi not found for api_id: {$this->api_id}");
+                return;
+            }
+        } catch (\Throwable $e) {
+            Log::error("SendWhatsappMessage-Job: Error refreshing CompanyApi for api_id: {$this->api_id}. Error: " . $e->getMessage());
+            return;
+        }
+
+        $apiMessage = $this->companyApi->apis()->find($this->api_id);
+        if (!$apiMessage || (int) $apiMessage->status_id !== StatusController::API_PROCESSING) {
+            Log::debug("SendWhatsappMessage-Job: skip api_id {$this->api_id}, status=" . ($apiMessage->status_id ?? 'missing'));
+            return;
+        }
+
         if (!$this->isGroup) {
             (new MessageService())->send($this->companyApi, $this->api_id);
         } else {
@@ -51,11 +67,24 @@ class SendWhatsappMessage implements ShouldQueue
         }
     }
 
-    // General fault handling
     public function failed(Exception $exception)
     {
-        $apiMessage = $this->companyApi->apis()->find($this->api_id);
-        $apiMessage->update(['status_id' => StatusController::API_FAIL]);
-        Log::error("SendWhatsappMessage-Job failed Company: $this->companyApi api_id: $this->api_id ". $exception->getMessage());
+        try {
+            $companyApi = $this->companyApi instanceof CompanyApi
+                ? CompanyApi::find($this->companyApi->id)
+                : null;
+
+            if ($companyApi) {
+                Api::query()
+                    ->where('id', $this->api_id)
+                    ->where('integration_id', $companyApi->id)
+                    ->where('status_id', StatusController::API_PROCESSING)
+                    ->update(['status_id' => StatusController::API_FAIL]);
+            }
+
+            Log::error('SendWhatsappMessage-Job failed Company: ' . ($companyApi ? $companyApi->company_id : 'unknown') . " api_id: {$this->api_id}. Error: " . $exception->getMessage());
+        } catch (\Throwable $e) {
+            Log::error('SendWhatsappMessage-Job failed handler error: ' . $e->getMessage() . '. Original error: ' . $exception->getMessage());
+        }
     }
 }

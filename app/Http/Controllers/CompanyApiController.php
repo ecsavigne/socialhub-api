@@ -81,7 +81,7 @@ class CompanyApiController extends Controller
         $input = $request->all();
         $companyApi = $this->companyApiRepository->find($id);
         $companyApi = $this->companyApiRepository->update($input, $id);
-
+        Log::debug("MONITORING-LOG CompanyController-update -> company $companyApi->company_id delete integration: ", [$companyApi]);
         return response()->json($companyApi, 200);
     }
 
@@ -95,7 +95,7 @@ class CompanyApiController extends Controller
     {
         $company = $this->companyApiRepository->find($id);
         $company->forceDelete();
-        
+        Log::debug("MONITORING-LOG CompanyController-destroy -> company $company->company_id delete integration: ", [$company]);
         return response('Integração deletada com sucesso', 200);
     }
 

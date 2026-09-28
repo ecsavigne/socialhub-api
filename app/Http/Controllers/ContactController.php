@@ -88,13 +88,25 @@ class ContactController extends Controller
      */
     public function store(Request $request)
     {
+        Log::info('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA--- Iniciando ContactController@store ---');
+        Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA---Request Data:', $request->all());
+
         try {
             $input = $request->except('api_token');
             $operation = 'create';
+            
+            Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA Llamando a trait con operation: ' . $operation);
             $resp = $this->trait($input, $request->only('api_token'), $operation);
+            Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA Respuesta obtenida de trait:', $resp);
     
+            Log::info('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA--- Finalizando ContactController@store exitosamente ---');
             return response()->json($resp['response']['data'], $resp['response']['code']);
         } catch (\Throwable $th) {
+            Log::error('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA Error en ContactController@store:', [
+                'message' => $th->getMessage(),
+                'file' => $th->getFile(),
+                'line' => $th->getLine()
+            ]);
             return response()->json($th->getMessage(), 509);
             // throw $th;
         }
@@ -149,6 +161,8 @@ class ContactController extends Controller
 
     public function trait($input, $token, $operation, int $id = null): array
     {
+        Log::info('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA--- Iniciando trait ---');
+        Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA---Request Data:', $input);
         try {
             $CompanyApi = CompanyApi::whereApiToken($token)->first();
             if(!$CompanyApi) {
@@ -157,7 +171,7 @@ class ContactController extends Controller
                 $code = 400;
             } else {
                 $isCorrectNumber = Phone::preCheckIsWhatsapp($input['phone']);
-
+                Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA isCorrectNumber:', [$isCorrectNumber]);
                 if (!$isCorrectNumber) {
                     $data['success'] = false;
                     $data['message'] = 'invalid whatsapp number!';
@@ -166,20 +180,24 @@ class ContactController extends Controller
                     $input['company_id'] = $CompanyApi->company_id;
                     switch ($operation) {
                         case 'create':
+                            Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA Entrando a create');
                             $contact = $this->contactRepository->where([
                                 ['company_id', $input['company_id']],
                                 ['phone', $input['phone']]
                             ])->first();
+                            Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA Contact:', [$contact]);
                             if (!$contact) {
                                 $contact = $this->contactRepository->create($input);
                                 $data['success'] = true;
                                 $data['message'] = 'Contact stored successfully!';
                                 $data['data'] = $contact;
                                 $code = 200;
+                                Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA Contact created:', [$contact]);
                             } else {
                                 $data['success'] = false;
                                 $data['message'] = 'Contact already exists!';
                                 $code = 400;
+                                Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA Contact already exists:', [$contact]);
                             }
                             break;
                         case 'update':
@@ -199,6 +217,7 @@ class ContactController extends Controller
                     }                    
                 }
             }
+            Log::debug('AAAAAAAAAAAAAAAAAAAAAAAAAAAAA Trait response:', [$data, $code]);
             return [
                 'response' => [
                     'data' => $data,
