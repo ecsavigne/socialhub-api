@@ -99,10 +99,40 @@ class ApiBusiness
             return true;
         } catch (\Throwable $tr) {
             Log::debug('Exception in processApiMessage: ' . (string) $tr);
-            $this->revertMessageToReceived($Api->id, $companyApi->id);
+            $this->revertMessageToReceived($companyApi, $Api->id);
 
             return false;
         }
+    }
+
+    /**
+     * Envío directo (parámetro immediate): salta el cron de 3 min y el espaciado de 20 s.
+     * Devuelve false si el mensaje debe quedarse en la cola normal.
+     */
+    public function sendImmediately(CompanyApi $companyApi, int $apiMessageId, bool $isGroup): bool
+    {
+        // Mismas reglas que processCompanies: integración contratada y dentro del plan
+        if (!$companyApi->api_contracted || !$this->isPossibleByPlan($companyApi->company)) {
+            Log::debug("ApiBusiness-sendImmediately: Company $companyApi->company_id integration_id $companyApi->id not contracted or over plan limit, message $apiMessageId stays in queue");
+            return false;
+        }
+
+        // El UPDATE condicional (RECEIVED -> PROCESSING) es el candado contra el cron: solo uno de los dos lo gana
+        if (!$this->claimMessageForProcessing($companyApi, $apiMessageId)) {
+            return false;
+        }
+
+        try {
+            SendWhatsappMessage::dispatch($companyApi, $apiMessageId, $isGroup, 'send_whatsapp_message', true);
+        } catch (\Throwable $th) {
+            Log::error("ApiBusiness-sendImmediately: dispatch failed for message $apiMessageId, back to queue. " . $th->getMessage());
+            $this->revertMessageToReceived($companyApi, $apiMessageId);
+            return false;
+        }
+
+        Log::debug("ApiBusiness-sendImmediately: Company $companyApi->company_id integration_id $companyApi->id dispatched message $apiMessageId immediately");
+
+        return true;
     }
 
     public function isPossibleByPlan($company): bool {
@@ -118,20 +148,19 @@ class ApiBusiness
         return $ammount < $planQuantity;
     }
 
+    // apis() fija la tabla de la empresa; Api::query() usaría la última tabla fijada en el proceso
     protected function claimMessageForProcessing(CompanyApi $companyApi, int $apiMessageId): bool
     {
-        return Api::query()
+        return $companyApi->apis()
             ->where('id', $apiMessageId)
-            ->where('integration_id', $companyApi->id)
             ->where('status_id', StatusController::API_RECEIVED)
             ->update(['status_id' => StatusController::API_PROCESSING]) === 1;
     }
 
-    protected function revertMessageToReceived(int $apiMessageId, int $companyApiId): void
+    public function revertMessageToReceived(CompanyApi $companyApi, int $apiMessageId): void
     {
-        Api::query()
+        $companyApi->apis()
             ->where('id', $apiMessageId)
-            ->where('integration_id', $companyApiId)
             ->where('status_id', StatusController::API_PROCESSING)
             ->update(['status_id' => StatusController::API_RECEIVED]);
     }
