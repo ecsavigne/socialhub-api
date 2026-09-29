@@ -2,9 +2,10 @@
 
 namespace App\Jobs;
 
+use App\Business\ApiBusiness;
 use App\Http\Controllers\StatusController;
-use App\Models\Api;
 use App\Models\CompanyApi;
+use App\Services\Http\HttpServiceBusiness;
 use App\Services\Whatsapp\MessageService;
 use Exception;
 use Illuminate\Bus\Queueable;
@@ -26,11 +27,14 @@ class SendWhatsappMessage implements ShouldQueue, ShouldBeUnique
 
     public int $uniqueFor = 3600;
 
-    public function __construct(CompanyApi $companyApi, int $api_id, ?bool $isGroup = false, string $queue = 'send_whatsapp_message')
+    public $checkConnection;
+
+    public function __construct(CompanyApi $companyApi, int $api_id, ?bool $isGroup = false, string $queue = 'send_whatsapp_message', bool $checkConnection = false)
     {
         $this->companyApi = $companyApi;
         $this->api_id = $api_id;
         $this->isGroup = $isGroup;
+        $this->checkConnection = $checkConnection;
         $this->connection = 'redis';
         $this->queue = $queue;
         $this->delay = 1;
@@ -60,6 +64,13 @@ class SendWhatsappMessage implements ShouldQueue, ShouldBeUnique
             return;
         }
 
+        // El envío directo no pasa por el isConnected del cron: si el número está caído, devolver a la cola normal
+        if ($this->checkConnection && !(new HttpServiceBusiness())->isConnected($this->companyApi)) {
+            Log::debug("SendWhatsappMessage-Job: whatsapp {$this->companyApi->whatsapp} unconnected, api_id {$this->api_id} back to queue");
+            (new ApiBusiness())->revertMessageToReceived($this->companyApi, $this->api_id);
+            return;
+        }
+
         if (!$this->isGroup) {
             (new MessageService())->send($this->companyApi, $this->api_id);
         } else {
@@ -75,9 +86,8 @@ class SendWhatsappMessage implements ShouldQueue, ShouldBeUnique
                 : null;
 
             if ($companyApi) {
-                Api::query()
+                $companyApi->apis()
                     ->where('id', $this->api_id)
-                    ->where('integration_id', $companyApi->id)
                     ->where('status_id', StatusController::API_PROCESSING)
                     ->update(['status_id' => StatusController::API_FAIL]);
             }
