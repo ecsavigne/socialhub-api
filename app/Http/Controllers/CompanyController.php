@@ -49,12 +49,14 @@ class CompanyController extends Controller
             $company = Company::withTrashed()->whereId($input[0]['id'])->first();
             if (!$company) {
                 $company = $this->companyRepository->create($input[0]);
-                $this->companyRepository->createApisTable($input[0]['id']);
                 // $this->companyRepository->createWatchdogTable($input[0]['id']);
             } else {
                 $company->restore();
                 $company->update($input[0]);
             }
+
+            // También en la rama de restore: la empresa puede existir sin tabla (creada por createCompanyInModule)
+            $this->companyRepository->createApisTable($input[0]['id']);
     
             return response()->json($company, 200);
         } catch (\Throwable $th) {

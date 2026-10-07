@@ -9,6 +9,7 @@ use App\Models\CompanyApi;
 use App\Models\Api;
 use App\Models\Contact;
 use App\Models\User;
+use App\Repositories\Company\CompanyRepository;
 use App\Services\Http\HttpServiceBusiness;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -88,7 +89,16 @@ class TestController extends Controller
     {
         Log::debug("TestController -> createCompanyInModule.");
         Company::firstOrCreate(['id' => $request->id], $request->all());
-    } 
+
+        // Sin lanzar: la rutina de integridad del principal corta su loop ante el primer error
+        try {
+            if ($request->filled('id')) {
+                (new CompanyRepository(app()))->createApisTable((int) $request->id);
+            }
+        } catch (\Throwable $th) {
+            Log::error("TestController-createCompanyInModule: could not create apis table for company {$request->id}. " . $th->getMessage());
+        }
+    }
 
     public function firstOrCreateUser(Request $request) {
       Log::debug("TestController -> firstOrCreateUser.");

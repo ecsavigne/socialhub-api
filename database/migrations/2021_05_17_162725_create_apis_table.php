@@ -35,8 +35,7 @@ class CreateApisTable extends Migration
 
                 $table->foreign('contact_id', "fk_$tableName"."_contacts")->references('id')->on('contacts')
                     ->onUpdate('CASCADE')->onDelete('CASCADE');
-                $table->foreign('status_id', "fk_$tableName"."_status")->references('id')->on('statuses')
-                    ->onUpdate('CASCADE')->onDelete('CASCADE');
+                // Sin FK en status_id: guarda el código de status (1-5), que en la tabla `status` es statusable_id, no id
             });
         }
     }
