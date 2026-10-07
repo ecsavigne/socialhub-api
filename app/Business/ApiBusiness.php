@@ -34,14 +34,19 @@ class ApiBusiness
             ->unique('id');
 
         foreach ($Companies as $company) {
-            if ($this->isPossibleByPlan($company)) {
-                Log::debug("Company $company->id has " . $company->companyApis->count() . " companyApis integrated");
-                foreach ($company->companyApis as $companyApi) {
-                    Log::debug("Company $companyApi->company_id has dispatched the ProcessCompanyApi for $companyApi->id");
-                    ProcessCompanyApi::dispatch($companyApi, 'process_company_api');
+            // Una empresa con error (p. ej. sin tabla de mensajes) no debe cortar el ciclo de las demás
+            try {
+                if ($this->isPossibleByPlan($company)) {
+                    Log::debug("Company $company->id has " . $company->companyApis->count() . " companyApis integrated");
+                    foreach ($company->companyApis as $companyApi) {
+                        Log::debug("Company $companyApi->company_id has dispatched the ProcessCompanyApi for $companyApi->id");
+                        ProcessCompanyApi::dispatch($companyApi, 'process_company_api');
+                    }
+                } else {
+                    Log::debug("ApiBusiness-processCompanies: Company $company->id cannot send messages because is not possible by plan");
                 }
-            } else {
-                Log::debug("ApiBusiness-processCompanies: Company $company->id cannot send messages because is not possible by plan");
+            } catch (\Throwable $th) {
+                Log::error("ApiBusiness-processCompanies: Company $company->id skipped in this cycle. " . $th->getMessage());
             }
         }
     }
