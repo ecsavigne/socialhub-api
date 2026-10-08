@@ -111,17 +111,34 @@ class ApiBusiness
     }
 
     /**
+     * Por qué los mensajes de esta integración no saldrían ahora, con las mismas reglas que processCompanies.
+     * null = puede enviar.
+     */
+    public function sendBlockReason(CompanyApi $companyApi): ?array
+    {
+        if (!$companyApi->company->companyApis()->where('api_contracted', true)->exists()) {
+            return ['reason' => 'integration_inactive'];
+        }
+
+        $plan = CompanyProducts::whereCompanyId($companyApi->company_id)->first();
+        if (!$plan) {
+            return ['reason' => 'no_plan'];
+        }
+
+        $sent = $companyApi->company->ammountMessagesSendedOnMonth();
+        if ($sent >= $plan->quantity) {
+            return ['reason' => 'plan_limit_reached', 'sent' => $sent, 'limit' => (int) $plan->quantity];
+        }
+
+        return null;
+    }
+
+    /**
      * Envío directo (parámetro immediate): salta el cron de 3 min y el espaciado de 20 s.
-     * Devuelve false si el mensaje debe quedarse en la cola normal.
+     * El llamador debe validar antes con sendBlockReason(). Devuelve false si el mensaje queda en la cola normal.
      */
     public function sendImmediately(CompanyApi $companyApi, int $apiMessageId, bool $isGroup): bool
     {
-        // Mismas reglas que processCompanies: integración contratada y dentro del plan
-        if (!$companyApi->api_contracted || !$this->isPossibleByPlan($companyApi->company)) {
-            Log::debug("ApiBusiness-sendImmediately: Company $companyApi->company_id integration_id $companyApi->id not contracted or over plan limit, message $apiMessageId stays in queue");
-            return false;
-        }
-
         // El UPDATE condicional (RECEIVED -> PROCESSING) es el candado contra el cron: solo uno de los dos lo gana
         if (!$this->claimMessageForProcessing($companyApi, $apiMessageId)) {
             return false;

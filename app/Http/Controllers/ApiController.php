@@ -10,6 +10,7 @@ use App\Models\Contact;
 use App\Repositories\Api\ApiRepository;
 use App\Services\Http\HttpServiceBusiness;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 
 class ApiController extends Controller
 {
@@ -53,14 +54,8 @@ class ApiController extends Controller
                     return response()->json($data, $code);
                 } else {
                     $code = 200;
-                    $data['success'] = true;
-
                     $api = $this->apiRepository->storeMessages($input, $CompanyApi);
-                    if ($request->boolean('immediate') && (new ApiBusiness())->sendImmediately($CompanyApi, $api->id, false)) {
-                        $data['message'] = 'Message queued successfully. Will be send immediately!';
-                    } else {
-                        $data['message'] = 'Message stored successfully. Will be processing in few seconds!';
-                    }
+                    $data = $this->sendResult($request, $CompanyApi, $api, false);
                 }
             }
 
@@ -121,12 +116,7 @@ class ApiController extends Controller
             } else {                
                 $api = $this->apiRepository->storeMessages($input, $CompanyApi, true);
                 $code = 200;
-                $data['success'] = true;
-                if ($request->boolean('immediate') && (new ApiBusiness())->sendImmediately($CompanyApi, $api->id, true)) {
-                    $data['message'] = 'Message queued successfully. Will be send immediately!';
-                } else {
-                    $data['message'] = 'Message stored successfully. Will be processing in few seconds!';
-                }                
+                $data = $this->sendResult($request, $CompanyApi, $api, true);
             }
 
             return response()->json($data, $code);
@@ -134,6 +124,42 @@ class ApiController extends Controller
             throw $th;
             // return response()->json($th->getMessage(), 509);
         }
+    }
+
+    /**
+     * delivery: immediate (sale en segundos), queue (cola estándar, unos minutos)
+     * o held (guardado pero no se enviará mientras dure el bloqueo indicado en reason).
+     */
+    private function sendResult(Request $request, CompanyApi $CompanyApi, $api, bool $isGroup): array
+    {
+        $business = new ApiBusiness();
+        $data = ['success' => true, 'id' => $api->id];
+
+        $block = $business->sendBlockReason($CompanyApi);
+        if ($block) {
+            Log::debug("ApiController-sendResult: Company $CompanyApi->company_id message $api->id held: {$block['reason']}");
+
+            switch ($block['reason']) {
+                case 'plan_limit_reached':
+                    $message = "Message stored, but it will not be sent: monthly plan limit reached ({$block['sent']}/{$block['limit']}). "
+                        . 'It will be sent only if the plan gets new balance within 3 days.';
+                    $data['plan'] = ['sent' => $block['sent'], 'limit' => $block['limit']];
+                    break;
+                case 'no_plan':
+                    $message = 'Message stored, but it will not be sent: there is no API plan for this company.';
+                    break;
+                default:
+                    $message = 'Message stored, but it will not be sent: the API integration is not active.';
+            }
+
+            return $data + ['delivery' => 'held', 'reason' => $block['reason'], 'message' => $message];
+        }
+
+        if ($request->boolean('immediate') && $business->sendImmediately($CompanyApi, $api->id, $isGroup)) {
+            return $data + ['delivery' => 'immediate', 'message' => 'Message queued successfully. Will be send immediately!'];
+        }
+
+        return $data + ['delivery' => 'queue', 'message' => 'Message stored successfully. Will be processing in few seconds!'];
     }
 
     public function getStatistics(Request $request) {
