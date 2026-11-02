@@ -7,11 +7,11 @@ use App\Http\Controllers\StatusController;
 use App\Models\Api;
 use App\Models\CompanyApi;
 use App\Models\Contact;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Prettus\Repository\Eloquent\BaseRepository;
-use stdClass;
 
 class ApiRepository extends BaseRepository
 {
@@ -25,6 +25,7 @@ class ApiRepository extends BaseRepository
         $perPage = $input['perPage'] ?? 10;
 
         $company_id = $input['company_id'] ?? null;
+        Log::debug("getApis, company_id: $company_id");
         $status_id = ($input['status_id']) ?? 0;
         $integration_id = ($input['integration_id']) ?? 0;
 
@@ -170,6 +171,116 @@ class ApiRepository extends BaseRepository
         ];
 
         return $message;
+    }
+
+    public function sendTemplate($input, CompanyApi $CompanyApi, ?bool $isGroup = false)
+    {
+        try{
+            Log::debug("sendTemplate1 >>>> Repository input: ", [$input]);
+            $payload = [];
+            if (isset($input['vars']) && !is_string($input['vars'])) {
+                $payload['data_json'] = json_encode(
+                    $input['vars'],
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                );
+
+                if ($payload['data_json'] === false) {
+                    throw new \InvalidArgumentException(
+                        'No se pudo codificar data_json: ' . json_last_error_msg()
+                    );
+                }
+            }
+
+            Log::debug("sendTemplate1 >>>> Repository 1: ");
+
+            // Check if the Contact already exist for this company
+            $Contact = Contact::where([
+                'company_id' => $CompanyApi->company_id,
+                'phone' => $input['contact_phone'] ?? $input['group'],
+            ])->first();
+
+            if (!$Contact) { // if not exist, insert the contact
+                $Contact = Contact::create([
+                    'company_id' => $CompanyApi->company_id,
+                    'name' => $input['name'] ?? ($input['phone'] ?? $input['group']),
+                    'phone' => $input['contact_phone'] ?? $input['group'],
+                    'email' => $input['email'] ?? null,
+                    'is_group' => $isGroup
+                ]);
+            }
+            
+            $payload['remote_jid'] = $Contact->phone;
+            $payload['company_phone'] =  $CompanyApi->whatsapp;
+            $payload['company_id'] = $CompanyApi->company_id;
+            $payload['category'] = $input['category'] ;
+            $payload['template_id'] = $input['template_id'];
+            $payload['source'] = 5;
+
+            $usr = User::whereName($input['user_name'])
+            ->whereCompanyId($CompanyApi->company_id)
+            ->first();
+            if (!$usr) {
+                throw new \InvalidArgumentException(
+                        "usuario (". $input['user_name']. ") não existe nesta empresa: (".$payload['company_id'].")"
+                    );
+            }
+            $payload['user_id'] = $usr->id;
+
+            $client = new \GuzzleHttp\Client();
+            $api_tunnel = "https://oficial.crmsocialhub.com.br/S4h_EPRZm-b46kyoUbUJ";
+            $url =  "$api_tunnel/template/SendTemplate";
+            $data = [
+                'headers' => [
+                    'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                    'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'),
+                ],
+               'json' => $payload,
+               'http_errors' => false,
+            ];
+            Log::debug("sendTemplate1 from api url ($url): ", [$payload]);
+            $response = $client->request('POST', $url, $data);
+            $bodyResponse = json_decode($response->getBody(), true);
+
+            return $bodyResponse;
+        } catch(\Throwable $th) {
+            Log::debug("Error: ", [$th]);
+            throw $th;
+        }
+    }
+   
+    public function getTemplates(CompanyApi $CompanyApi)
+    {
+        try{
+            Log::debug("getTemplates >>>> Repository input: ", [$CompanyApi]);
+            $payload = [];
+
+            Log::debug("getTemplates >>>> Repository 1: ");
+          
+            $payload['company_id'] = $CompanyApi->company_id;
+            $payload['src'] = 1;
+            $payload['company_jid'] = $CompanyApi->whatsapp;
+            $payload['status'] = "APPROVED";
+
+            $client = new \GuzzleHttp\Client();
+            $api_tunnel = "https://oficial.crmsocialhub.com.br/S4h_EPRZm-b46kyoUbUJ";
+            $url =  "$api_tunnel/template";
+            $data = [
+                'headers' => [
+                    'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                    'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'),
+                ],
+               'query' => $payload,
+               'http_errors' => false,
+            ];
+            Log::debug("getTemplates from api url ($url): ", [$payload]);
+            $response = $client->request('GET', $url, $data);
+            $bodyResponse = json_decode($response->getBody(), true);
+
+            return $bodyResponse;
+        } catch(\Throwable $th) {
+            Log::debug("Error: ", [$th]);
+            throw $th;
+        }
     }
     
     /**

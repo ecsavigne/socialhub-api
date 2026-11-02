@@ -189,4 +189,46 @@ class ApiController extends Controller
             throw $th;
         }
     }
+
+     public function sendTemplate(Request $request) {
+        try {
+            $input = $request->all();
+             $CompanyApi = CompanyApi::whereApiToken($request->api_token)->first();
+             
+            if(!$CompanyApi) {
+                $data = [
+                    'success' => false,
+                    'message' => 'invalid api_token!'
+                ];
+                $code = 400;
+            } else {                
+               return $this->apiRepository->sendTemplate($input, $CompanyApi);
+            } 
+        } catch (\Throwable $th) {
+            Log::debug(" >> ",[$th]);
+            return response()->json($th->getMessage(), 509);
+            throw $th;
+        }
+    }
+
+     public function getTemplates(Request $request) {
+        try {
+             $CompanyApi = CompanyApi::whereApiToken($request->api_token)->first();
+             Log::debug("getTemplates1 controller companyApi: ", [$CompanyApi]);
+             
+            if(!$CompanyApi) {
+                $data = [
+                    'success' => false,
+                    'message' => 'invalid api_token!'
+                ];
+                $code = 400;
+            } else {                
+               return $this->apiRepository->getTemplates($CompanyApi);
+            } 
+        } catch (\Throwable $th) {
+            Log::debug(" >> ",[$th]);
+            return response()->json($th->getMessage(), 509);
+            throw $th;
+        }
+    }
 }

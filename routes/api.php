@@ -69,10 +69,12 @@ Route::group(['middleware' => 'client'], function ($router) {
 Route::group(['middleware' => 'verify.auth'], function($router) {
     Route::post('sendMessage', 'ApiController@store');
     Route::post('sendGroupMessage', 'ApiController@storeGroupMessage');
+    Route::get('getTemplates', 'ApiController@getTemplates');
+    Route::post('sendTemplate', 'ApiController@sendTemplate');
     Route::get('getMessages', 'ApiController@getMessages');
     Route::post('contacts/{id}', 'ContactController@update');
     Route::resource('contacts', 'ContactController');
-});
+    });
 Route::get('getJoinedGroups', 'ApiController@getJoinedGroups');
 
 Route::get('test', 'TestController@index');

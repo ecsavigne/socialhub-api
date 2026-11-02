@@ -43,6 +43,16 @@ class VerifyAuth
         if ($request->path() == 'api/getMessages' && !$request->filled(['api_token', 'phone'])) {
             return response()->json($data, $code);
         }
+     
+        if ($request->path() == 'api/sendTemplate' && !$request->filled(['api_token', 'contact_phone', 'user_name', 'category', 'template_id'])) {
+            $data['message'] .= ' api_token, phone, user_name, category ou template_id';
+            return response()->json($data, $code);
+        }
+        
+        if ($request->path() == 'api/getTemplates' && !$request->filled(['api_token'])) {
+            $data['message'] .= ' api_token';
+            return response()->json($data, $code);
+        }
         
         return $next($request);
     }
