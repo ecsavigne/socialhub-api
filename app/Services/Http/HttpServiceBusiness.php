@@ -21,6 +21,11 @@ class HttpServiceBusiness
 
             $client = new \GuzzleHttp\Client();
             $response = $client->request('GET', $url, [
+                'headers' => [
+                    'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                    'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'), 
+                ],
+                'http_errors' => false,
                 'query' => [
                     'RequestOrigin' => 'RequestOrigin-API-isconnected'
                     ]
@@ -40,6 +45,11 @@ class HttpServiceBusiness
             $RemoteJid = "$contact->phone@s.whatsapp.net";
             $client = new \GuzzleHttp\Client();
             $response = $client->request('POST', $url, [
+                'headers' => [
+                    'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                    'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'), 
+                ],
+                'http_errors' => false,    
                 'form_params' => [
                     'RemoteJid' => $RemoteJid,
                     'Message' => $message,
@@ -97,11 +107,21 @@ class HttpServiceBusiness
 
             if ($companyApi->company_id == 8738 && $message) {
                 // Primero enviar el mensaje de texto
-                Http::asForm()->post($textMessageUrl, $textMessagePayload);
+                Http::asForm()->
+                     withHeaders([
+                        'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                        'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'),
+                    ])->
+                    post($textMessageUrl, $textMessagePayload);
             }
 
             // Enviar el archivo
             $response = $client->request('POST', $fullUrl, [
+                'headers' => [
+                    'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                    'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'), 
+                ],
+                'http_errors' => false, 
                 'multipart' => [
                     [
                         'name' => "$FileName",
@@ -120,7 +140,12 @@ class HttpServiceBusiness
 
             // Para compañías que NO sean la 8738, enviar texto después del archivo si aplica
             if ($companyApi->company_id != 8738 && $message && $content && $content->status && $FileName === 'Audio') {
-                Http::asForm()->post($textMessageUrl, $textMessagePayload);
+                Http::asForm()->
+                    withHeaders([
+                        'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                        'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'),
+                    ])->
+                    post($textMessageUrl, $textMessagePayload);
             }
 
             Log::debug("sendFileToWhatsapp response:", [$content]);
@@ -212,7 +237,11 @@ class HttpServiceBusiness
                 'Numbers' => json_encode([$queryKey]),
                 'RequestOrigin' => 'RequestOrigin-API-checkWhatsapp'
             ];
-            $contactInfo = Http::get($url, $params)->object();
+            $contactInfo = Http::withHeaders([
+                        'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                        'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'),
+                    ])->
+                    get($url, $params)->object();
             $jid = isset($contactInfo->verifyNumbers->$queryKey->Jid)
                 ? $contactInfo->verifyNumbers->$queryKey->Jid
                 : $phone;
@@ -233,7 +262,11 @@ class HttpServiceBusiness
                 'RemoteJid' => $group,
                 'RequestOrigin' => 'RequestOrigin-API-checkGroup'
             ];
-            $contactInfo = Http::get($url, $params)->object();
+            $contactInfo = Http::withHeaders([
+                        'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                        'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'),
+                    ])->
+                    get($url, $params)->object();
             Log::debug("HttpServiceBusiness-checkGroup: contactInfo: " . json_encode($contactInfo));
             return $contactInfo;
         } catch (\Throwable $th) {
@@ -245,7 +278,12 @@ class HttpServiceBusiness
     public function getJoinedGroups(CompanyApi $companyApi) {
         try {
             $url = "{$companyApi->getTunnel()}/GetJoinedGroups";
-            $joinedGroups = Http::asForm()->get($url, [
+            $joinedGroups = Http::asForm()->
+            withHeaders([
+                'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'),
+            ])->
+            get($url, [
                 'RequestOrigin' => 'RequestOrigin-API-isConnected'
             ])->object();
             return $joinedGroups;
@@ -263,7 +301,11 @@ class HttpServiceBusiness
         $url = $company->getTunnel().'/GetContact';
         $params['RemoteJid'] = $phone;
         $params['RequestOrigin'] = 'RequestOrigin-API-isConnected';
-        return Http::get($url, $params)->json();
+        return Http::withHeaders([
+                        'X-Internal-Service-Token' => env('X_INTERNAL_SERVICE_WPP_OFFICIAL'),
+                        'X-Internal-Service-Source' => env('X_INTERNAL_SERVICE_SOURCE_API'),
+                    ])->
+                    get($url, $params)->json();
     }
 
     public function getCompanyContactInfo(Contact $contact) {
