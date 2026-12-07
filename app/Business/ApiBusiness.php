@@ -39,7 +39,7 @@ class ApiBusiness
                 if ($this->isPossibleByPlan($company)) {
                     Log::debug("Company $company->id has " . $company->companyApis->count() . " companyApis integrated");
                     foreach ($company->companyApis as $companyApi) {
-                        Log::debug("Company $companyApi->company_id has dispatched the ProcessCompanyApi for $companyApi->id");
+                        Log::debug("Company $companyApi->company_id has dispatched the ProcessCompanyApi for integrations: $companyApi->id");
                         ProcessCompanyApi::dispatch($companyApi, 'process_company_api');
                     }
                 } else {
